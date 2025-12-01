@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Snake</title>
+    <style>
+        #gameBackGround {
+            height: 800px;
+            width: 800px;
+            background-color: grey;
+            position: relative;
+            margin: 20px auto;
+        }
+
+        #snake {
+            height: 20px;
+            width: 20px;
+            background-color: red;
+            position: absolute;
+            left: 400px;
+            top: 400px;
+        }
+
+        .body {
+            height: 20px;
+            width: 20px;
+            background-color: green;
+            position: absolute;
+            left: 400px;
+            top: 400px;
+        }
+
+        #food {
+            height: 20px;
+            width: 20px;
+            background-color: yellow;
+            position: absolute;
+
+        }
+    </style>
+</head>
+
+<body>
+    <div id="gameBackGround">
+        <div id="snake"></div>
+        <div id="food"></div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        let step = 20;
+        let direction = "right";
+        let moveInterval;
+        let hasFood = false;
+        const bgWidth = 800;
+        const bgHeight = 800;
+        let snakeBody = [];
+
+        function moving() {
+
+            moveInterval = setInterval(function () {
+                let currentLeft = parseInt($('#snake').css('left'));
+                let currentTop = parseInt($('#snake').css('top'));
+
+                const prevPos = { left: currentLeft, top: currentTop };
+
+                switch (direction) {
+                    case "left":
+                        $('#snake').css('left', currentLeft - step + 'px');
+                        break;
+                    case "up":
+                        $('#snake').css('top', currentTop - step + 'px');
+                        break;
+                    case "right":
+                        $('#snake').css('left', currentLeft + step + 'px');
+                        break;
+                    case "down":
+                        $('#snake').css('top', currentTop + step + 'px');
+                        break;
+                }
+
+                //撞墙检测
+                if (currentLeft < 0 || currentLeft >= bgWidth || currentTop < 0 || currentTop >= bgHeight
+                ) {
+                    gameOver();
+                    return;
+                }
+
+                //头身碰撞
+                for (let i = 0; i < snakeBody.length; i++) {
+                    const body = snakeBody[i];
+                    const bodyLeft = parseInt(body.css('left'));
+                    const bodyTop = parseInt(body.css('top'));
+                    if (currentLeft === bodyLeft && currentTop === bodyTop) {
+                        gameOver();
+                        return; 
+                    }
+                }
+
+                //记录最后一个身体的位置
+                let lastPos = prevPos;
+                for (let i = 0; i < snakeBody.length; i++) {
+                    const body = snakeBody[i];
+                    const currentBodyPos = {
+                        left: parseInt(body.css('left')),
+                        top: parseInt(body.css('top'))
+                    };
+                    body.css({ left: lastPos.left + 'px', top: lastPos.top + 'px' });
+                    lastPos = currentBodyPos;
+                }
+
+
+                //食物碰撞检测
+                if (hasFood) {
+                    const foodLeft = parseInt($('#food').css('left'));
+                    const foodTop = parseInt($('#food').css('top'));
+                    if (currentLeft === foodLeft && currentTop === foodTop) {
+                        hasFood = false;
+                        $("#food").css('display', 'none');
+                        grow(lastPos);
+                        setTimeout(() => {
+                            setFood();
+                        }, 300);
+                    }
+                }
+
+            }, 100);
+        }
+
+        //变长
+        function grow(pos) {
+            const newBody = $('<div class="body"></div>');
+            newBody.css({ left: pos.left + 'px', top: pos.top + 'px' });
+            $('#gameBackGround').append(newBody);
+            snakeBody.push(newBody);
+        }
+
+        //随机生成食物
+        function setFood() {
+            if (hasFood) return;
+            const edge = bgWidth * 0.2;
+            const minLeft = edge;
+            const maxLeft = bgWidth - edge - 20;
+            const minTop = edge;
+            const maxTop = bgHeight - edge - 20;
+
+            const left = Math.floor(Math.random() * ((maxLeft - minLeft) / step)) * step + minLeft;
+            const top = Math.floor(Math.random() * ((maxTop - minTop) / step)) * step + minTop;
+
+            $('#food').css({ left: left + 'px', top: top + 'px' });
+            $("#food").css('display', 'block');
+            hasFood = true;
+        }
+
+        //游戏结束
+        function gameOver() {
+            alert("Game Over");
+            restart();
+        }
+
+        $(document).keydown(function (e) {
+            e.preventDefault();
+            switch (e.keyCode) {
+                case 37:
+                    if (direction !== "right") direction = "left";
+                    break;
+                case 38:
+                    if (direction !== "down") direction = "up";
+                    break;
+                case 39:
+                    if (direction !== "left") direction = "right";
+                    break;
+                case 40:
+                    if (direction !== "up") direction = "down";
+                    break;
+            }
+
+
+        });
+
+        //重新开始
+        function restart() {
+            clearInterval(moveInterval);
+
+            $('#snake').css({
+                left: '400px',
+                top: '400px'
+            });
+
+            $('.body').remove(); 
+            snakeBody = []; 
+
+            direction = "right";
+
+            hasFood = false;
+            setFood();
+            moving();
+        }
+
+        $(document).ready(function () {
+            moving();
+            setFood();
+        });
+    </script>
+</body>
+
+</html>
